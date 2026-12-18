@@ -15,6 +15,7 @@
 #SBATCH -e logs/%x_%j.err
 
 module purge
+module load ${PYMODULE:-python}   # Anvil: the venv's python comes from this module (set PYMODULE=python/<version> to pin)
 unset PYTHONPATH PYTHONHOME
 source ~/arr4m-env/bin/activate
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
@@ -28,6 +29,7 @@ export SIMID0=${SIMID0:-1000}
 export OUTDIR=results_4m
 mkdir -p "$OUTDIR/process" "$OUTDIR/report" "$OUTDIR/solution"
 
+echo "python $(which python) $(python --version 2>&1)"
 echo "start $(date) host $(hostname) cores $NCORES max_seconds $MAX_SECONDS simid0 $SIMID0 metric_w ${METRIC_W:-20000}"
 python ARR_Phase1_b_parallel_4m.py
 echo "end $(date)"

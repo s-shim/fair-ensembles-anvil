@@ -10,6 +10,7 @@ population, Voting-Rights-Act and four-partisan-metric penalty in the objective.
 
 ## Setup (once, login node)
     git clone -b md-4m https://github.com/<owner>/fair-ensembles-anvil.git && cd fair-ensembles-anvil
+    module load python   # python is not on the default PATH on Anvil
     python -m venv ~/arr4m-env && source ~/arr4m-env/bin/activate
     pip install pandas networkx numpy
     mkdir -p logs
