@@ -155,6 +155,9 @@ def four_metrics_raw(district, numDistricts):
         de = 2 / math.pi * (math.atan((1 - 2 * ml) / fl) - math.atan((2 * mw - 1) / fw))
     return eg, mm, pbseats, de, len(W_)
 def metric_violation(district, numDistricts):
+    # a rounding step can leave a district empty (no votes): the metrics are undefined there, so charge a fixed large violation
+    if any(sum(voteD[u] + voteR[u] for u in district[g]) <= 0 for g in range(numDistricts)):
+        return 10.0
     eg, mm, pbseats, de, nw = four_metrics_raw(district, numDistricts)
     return (max(0, abs(eg) - LIM_EG) / LIM_EG + max(0, abs(mm) - LIM_MM) / LIM_MM
             + abs(pbseats - numDistricts / 2) + max(0, abs(de) - LIM_DE) / LIM_DE)
@@ -400,7 +403,12 @@ def main(core, numCores, parameters,inputPackage):
 
 def main2(arg):
     core, numCores, parameters,inputPackage = arg
-    return main(core, numCores, parameters,inputPackage)
+    try:
+        return main(core, numCores, parameters,inputPackage)
+    except Exception:
+        import traceback
+        print('CORE FAILED', core, traceback.format_exc(), flush=True)  # one failing core must not stop the others
+        return None
 
 
 if __name__ == '__main__':
