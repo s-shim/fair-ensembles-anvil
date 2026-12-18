@@ -4,6 +4,7 @@
 #   sbatch -c 16 -t 02:00:00 --export=ALL,HOURS=2,SIMID0=1000 job_4m.slurm
 # Production (example, 64 cores x 48 h = 3,072 SU; use a different SIMID0 for every job):
 #   sbatch -c 64 -t 48:00:00 --export=ALL,HOURS=48,SIMID0=100000 job_4m.slurm
+# Black-share requirement of the two majority-Black districts: MAJ=0.500001 (default, i.e. > 0.5)
 # Optional: METRIC_W=20000 (penalty per unit of normalised metric violation), NITER=150 (plans per core)
 #SBATCH -A mth260052
 #SBATCH -p shared
@@ -26,10 +27,10 @@ HOURS=${HOURS:-2}
 export MAX_SECONDS=$(( HOURS * 3600 - 1800 ))
 export NCORES=${SLURM_CPUS_PER_TASK:-1}
 export SIMID0=${SIMID0:-1000}
-export OUTDIR=results_4m
+export OUTDIR=${OUTDIR:-results_4m}
 mkdir -p "$OUTDIR/process" "$OUTDIR/report" "$OUTDIR/solution"
 
 echo "python $(which python) $(python --version 2>&1)"
-echo "start $(date) host $(hostname) cores $NCORES max_seconds $MAX_SECONDS simid0 $SIMID0 metric_w ${METRIC_W:-20000}"
-python ARR_Phase1_b_parallel_4m.py
+echo "start $(date) host $(hostname) cores $NCORES max_seconds $MAX_SECONDS simid0 $SIMID0 metric_w ${METRIC_W:-20000} maj ${MAJ:-0.500001} outdir $OUTDIR"
+python ARR_fast_4m.py
 echo "end $(date)"
