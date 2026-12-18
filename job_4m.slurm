@@ -1,0 +1,33 @@
+#!/bin/bash
+# Usage (pilot, 16 cores x 2 h = 32 SU):
+#   mkdir -p logs results_4m/process results_4m/report results_4m/solution
+#   sbatch -c 16 -t 02:00:00 --export=ALL,HOURS=2,SIMID0=1000 job_4m.slurm
+# Production (example, 64 cores x 48 h = 3,072 SU; use a different SIMID0 for every job):
+#   sbatch -c 64 -t 48:00:00 --export=ALL,HOURS=48,SIMID0=100000 job_4m.slurm
+# Optional: METRIC_W=20000 (penalty per unit of normalised metric violation), NITER=150 (plans per core)
+#SBATCH -A mth260052
+#SBATCH -p shared
+#SBATCH -N 1
+#SBATCH -n 1
+#SBATCH --mem-per-cpu=2G
+#SBATCH -J arr4m
+#SBATCH -o logs/%x_%j.out
+#SBATCH -e logs/%x_%j.err
+
+module purge
+unset PYTHONPATH PYTHONHOME
+source ~/arr4m-env/bin/activate
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
+
+cd "${SLURM_SUBMIT_DIR:-$PWD}"
+HOURS=${HOURS:-2}
+# program-internal time budget: 30 minutes shorter than the Slurm limit
+export MAX_SECONDS=$(( HOURS * 3600 - 1800 ))
+export NCORES=${SLURM_CPUS_PER_TASK:-1}
+export SIMID0=${SIMID0:-1000}
+export OUTDIR=results_4m
+mkdir -p "$OUTDIR/process" "$OUTDIR/report" "$OUTDIR/solution"
+
+echo "start $(date) host $(hostname) cores $NCORES max_seconds $MAX_SECONDS simid0 $SIMID0 metric_w ${METRIC_W:-20000}"
+python ARR_Phase1_b_parallel_4m.py
+echo "end $(date)"
