@@ -1,4 +1,4 @@
-"""RG-ARR sampler for Louisiana (6 districts): contiguity, population +-5% and two majority-Black districts (Black share >= MAJ, default 0.500001).
+"""RG-ARR sampler for Louisiana (6 districts): contiguity, population +-5% and NMB (default 1) majority-Black districts (Black share >= MAJ, default 0.500001).
 Four-metric penalty is OFF (METRIC_W default 0); same code as ARR_fast_4m.py otherwise.
 
 Fast version of the RG-ARR sampler with VRA and four-metric penalties (Maryland 2012).
@@ -46,7 +46,7 @@ bpopA = nodes['BLACK'].to_numpy(float)
 vD = nodes['CON_D'].to_numpy(float)
 vR = nodes['CON_R'].to_numpy(float)
 tol = 0.05
-num_majority_black = 2
+num_majority_black = int(os.environ.get('NMB', '1'))   # number of majority-Black districts required (LA: at least 1)
 majority_percent = float(os.environ.get('MAJ', '0.500001'))   # Black share required of the 2 majority-Black districts (i.e. > 0.5)
 avg_pop = popA.sum() / D
 min_pop, max_pop = avg_pop * (1 - tol), avg_pop * (1 + tol)

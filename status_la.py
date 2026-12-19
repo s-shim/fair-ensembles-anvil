@@ -1,10 +1,11 @@
 """Progress of the Louisiana ARR run.  Usage:  [MAJ=0.500001] python status_la.py [results_4m]
-Also re-checks every saved plan: 6 districts, population +-5%, contiguity, >=2 districts with Black share >= MAJ, four metrics."""
+Also re-checks every saved plan: 6 districts, population +-5%, contiguity, >= NMB districts with Black share >= MAJ, four metrics."""
 import sys, os, glob, time, math, statistics
 import pandas as pd, networkx as nx
 out = sys.argv[1] if len(sys.argv) > 1 else 'results_la'
 nodes = pd.read_csv('nodes_la.csv')
 MAJ = float(os.environ.get('MAJ', '0.500001'))
+NMB = int(os.environ.get('NMB', '1'))
 lines = pd.read_csv('lines_la.csv')
 G = nx.Graph(); G.add_nodes_from(nodes.NAME); G.add_edges_from(zip(lines.Source, lines.Target))
 popd = dict(zip(nodes.NAME, nodes.TOTPOP)); blkd = dict(zip(nodes.NAME, nodes.BLACK))
@@ -13,7 +14,7 @@ def structure(plan):  # population +-5%, contiguity, VRA, no duplicate/missing n
     if len(ids) != 6 or len(plan) != len(nodes) or plan.index.duplicated().any(): return False, False, False
     pops = [sum(popd[u] for u in plan.index[plan.values == k]) for k in ids]
     bl = [sum(blkd[u] for u in plan.index[plan.values == k]) / p for k, p in zip(ids, pops)]
-    return all(.95 * avg <= p <= 1.05 * avg for p in pops), all(nx.is_connected(G.subgraph(plan.index[plan.values == k])) for k in ids), sum(b >= MAJ for b in bl) >= 2
+    return all(.95 * avg <= p <= 1.05 * avg for p in pops), all(nx.is_connected(G.subgraph(plan.index[plan.values == k])) for k in ids), sum(b >= MAJ for b in bl) >= NMB
 vD = dict(zip(nodes.NAME, nodes.CON_D)); vR = dict(zip(nodes.NAME, nodes.CON_R))
 def metrics(plan):  # plan: Series Node->District (same definitions as the paper's four_metrics; sign: + favours Democrats)
     ids = sorted(set(plan.values)); n = len(ids)
@@ -44,5 +45,5 @@ if sol:
     res = [metrics(pd.read_csv(f).set_index('Node').District) for f in sol]
     print('(four metrics for information only: %d of %d pass)' % (sum(r[5] for r in res), len(res)))
     st = [structure(pd.read_csv(f).set_index('Node').District) for f in sol]
-    print('verified population +-5%%: %d, contiguous: %d, >=2 districts with Black share >= %s: %d (of %d)' % (sum(x[0] for x in st), sum(x[1] for x in st), MAJ, sum(x[2] for x in st), len(st)))
+    print('verified population +-5%%: %d, contiguous: %d, >= %d districts with Black share >= %s: %d (of %d)' % (sum(x[0] for x in st), sum(x[1] for x in st), NMB, MAJ, sum(x[2] for x in st), len(st)))
     from collections import Counter; c = Counter(r[4] for r in res); print('Democratic seats:', dict(sorted(c.items())))
