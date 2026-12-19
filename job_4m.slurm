@@ -5,7 +5,7 @@
 # Production (example, 64 cores x 48 h = 3,072 SU; use a different SIMID0 for every job):
 #   sbatch -c 64 -t 48:00:00 --export=ALL,HOURS=48,SIMID0=100000 job_4m.slurm
 # Black-share requirement of the two majority-Black districts: MAJ=0.500001 (default, i.e. > 0.5)
-# Optional: METRIC_W=20000 (penalty per unit of normalised metric violation), NITER=150 (plans per core)
+# Optional: PBSMOOTH=1 (default; continuous partisan-bias penalty, 0 = integer), METRIC_W=20000 (penalty per unit of normalised metric violation), NITER=150 (plans per core)
 #SBATCH -A mth260052
 #SBATCH -p shared
 #SBATCH -N 1

@@ -27,6 +27,8 @@ SIMID0 = int(os.environ.get('SIMID0', '1000'))
 GT0 = time.time()
 LIM_EG, LIM_MM, LIM_DE = 0.08, 0.05, 0.30
 EMPTY_VIOLATION = 10.0
+PBSMOOTH = int(os.environ.get('PBSMOOTH', '1'))   # 1: continuous partisan-bias penalty; 0: integer |seats - D/2|
+PB_SCALE = 0.05
 
 print(datetime.datetime.now(), 'START', flush=True)
 lines = pd.read_csv('lines_md_2012_add_onlyland.csv')
@@ -95,7 +97,8 @@ def metric_parts(a):
     wr = np.where(r > d, r - t / 2, r).sum()
     eg = (wr - wd) / T
     mm = float(np.median(s) - s.mean())
-    pb = int(((s + 0.5 - d.sum() / T) > 0.5).sum())
+    sh = d.sum() / T
+    pb = int(((s + 0.5 - sh) > 0.5).sum())
     W = s > 0.5
     nw, nl = int(W.sum()), int((~W).sum())
     if nl == 0:
@@ -104,7 +107,10 @@ def metric_parts(a):
         de = 1.0
     else:
         de = 2 / math.pi * (math.atan((1 - 2 * s[~W].mean()) / (nl / D)) - math.atan((2 * s[W].mean() - 1) / (nw / D)))
-    return eg, mm, pb, de, nw
+    k = D // 2
+    ss = np.sort(s)[::-1]
+    pbgap = max(0.0, sh - ss[k - 1]) + max(0.0, ss[k] - sh)   # 0 iff exactly k districts are above the statewide share (or tie)
+    return eg, mm, pb, de, nw, pbgap
 
 
 def plan_error(a):
@@ -121,9 +127,15 @@ def plan_error(a):
     if mp_ is None:
         viol = EMPTY_VIOLATION
     else:
-        eg, mm, pb, de, nw = mp_
+        eg, mm, pb, de, nw, pbgap = mp_
+        if pb == D // 2:
+            pbv = 0.0
+        elif PBSMOOTH:
+            pbv = 0.02 + pbgap / PB_SCALE          # smooth: distance of the k-th / (k+1)-th district share from the statewide share
+        else:
+            pbv = abs(pb - D / 2)
         viol = (max(0, abs(eg) - LIM_EG) / LIM_EG + max(0, abs(mm) - LIM_MM) / LIM_MM
-                + abs(pb - D / 2) + max(0, abs(de) - LIM_DE) / LIM_DE)
+                + pbv + max(0, abs(de) - LIM_DE) / LIM_DE)
     return err + METRIC_W * viol, b_list
 
 
@@ -217,7 +229,7 @@ def main(core, numCores):
                 S[ar, best_assign] += alpha
         write_process()
         save_plan(best_assign, best_b, simID)
-        eg, mm, pb, de, nw = metric_parts(best_assign)
+        eg, mm, pb, de, nw, _ = metric_parts(best_assign)
         print('FEASIBLE core', core, 'simID', simID, 'trial', best_trial, 'time %.0fs' % (time.time() - tic),
               'EG,MM,PBseats,DE,Dseats =', [round(float(eg), 4), round(float(mm), 4), pb, round(float(de), 4), nw], flush=True)
 
