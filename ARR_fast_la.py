@@ -41,10 +41,10 @@ nodeList = list(nodes['NAME'])
 N = len(nodeList)
 idx = {u: i for i, u in enumerate(nodeList)}
 D = len(set(nodes['CD']))
-popA = nodes['TOTPOP'].to_numpy(float)
-bpopA = nodes['BLACK'].to_numpy(float)
-vD = nodes['CON_D'].to_numpy(float)
-vR = nodes['CON_R'].to_numpy(float)
+popA = nodes['TOTPOP'].values.astype(float)
+bpopA = nodes['BLACK'].values.astype(float)
+vD = nodes['CON_D'].values.astype(float)
+vR = nodes['CON_R'].values.astype(float)
 tol = 0.05
 num_majority_black = int(os.environ.get('NMB', '1'))   # number of majority-Black districts required (LA: at least 1)
 majority_percent = float(os.environ.get('MAJ', '0.500001'))   # Black share required of the 2 majority-Black districts (i.e. > 0.5)
@@ -170,8 +170,11 @@ def rmsd(S):
 
 
 def main(core, numCores):
-    rng = np.random.default_rng()
-    rand = rng.random
+    if hasattr(np.random, 'default_rng') and not os.environ.get('LEGACY_RNG'):
+        rand = np.random.default_rng().random
+    else:                                   # old numpy (Quest: 1.15): legacy generator, reseeded in every worker process
+        np.random.seed()
+        rand = np.random.random_sample
     for iteration in range(NITER):
         simID = SIMID0 + core + numCores * iteration
         tic = time.time()
