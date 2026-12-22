@@ -2,6 +2,7 @@
 # ReCom (hard VRA: >= 2 majority-Black districts) on Maryland 2012, 4 chains from two very different ARR plans:
 # A = simID 607957 (6 Democratic seats, MJN 10,456), B = simID 402224 (7 seats, MJN 17,547); two chains (different seeds) from each.
 # Each chain: 100 saved plans discarded, then 4,001 saved plans (every 100th step) -> 16,004 plans in total; MJN and the four metrics per plan.
+# Needs a separate venv ~/recom-env with gerrychain and scipy (do not use arr4m-env).
 # Usage (4 cores x up to 4 h):  mkdir -p logs results_recom_md && sbatch -c 4 -t 04:00:00 job_recom_md.slurm
 #SBATCH -A mth260052
 #SBATCH -p shared
@@ -15,7 +16,7 @@
 module purge
 module load ${PYMODULE:-python}
 unset PYTHONPATH PYTHONHOME
-source ~/arr4m-env/bin/activate
+source ${RECOM_ENV:-~/recom-env}/bin/activate
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 cd "${SLURM_SUBMIT_DIR:-$PWD}"
 mkdir -p results_recom_md
