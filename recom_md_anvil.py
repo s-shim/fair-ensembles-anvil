@@ -1,6 +1,6 @@
 """ReCom on Maryland 2012 with the hard VRA constraint (>= 2 majority-Black districts), starting from the enacted plan.
 Computes MJN, cut edges and the four metrics for every saved plan (no plan files are kept).
-Usage: python recom_md_anvil.py SEED NSAVED BURN OUTCSV
+Usage: python recom_md_anvil.py SEED NSAVED BURN OUTCSV [START.csv]  (default start: the enacted plan)
   every 100th step is saved; the first BURN saved plans are discarded; NSAVED plans are written after that.
 Metric conventions as in the paper: EG, MM, PB, DE in percent (EG and DE positive favours Republicans... see below),
 Pass4 = |EG|<=8, |MM|<=5, PB==0, |DE|<=30."""
@@ -30,6 +30,8 @@ for r in e.itertuples(): G.add_edge(r.Source, r.Target)
 G = Graph.from_networkx(G)
 upd = {'pop': Tally('pop'), 'blk': Tally('blk'), 'D': Tally('D'), 'Rv': Tally('Rv'), 'cut_edges': cut_edges}
 cd = dict(zip(n.NAME, n.CD.astype(str)))
+if len(sys.argv) > 5:   # optional starting plan (CSV with columns Node, District), e.g. an ARR plan
+    st = pd.read_csv(sys.argv[5]); cd = dict(zip(st.Node, st.District.astype(str)))
 P = Partition(G, {v: cd[v] for v in G.nodes}, upd)
 nb = lambda p: sum(1 for d in p.parts if p['blk'][d] / p['pop'][d] >= 0.500001)
 ideal = sum(P['pop'].values()) / len(P)
